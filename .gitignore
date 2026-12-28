@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+
+.vscode/ipch/
+.vscode/.browse.c_cpp.db*
+.cache/
+
+Thumbs.db
+.DS_Store
