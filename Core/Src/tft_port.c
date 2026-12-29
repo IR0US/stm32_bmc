@@ -1,5 +1,6 @@
 #include "tft_port.h"
 #include "spi.h"
+#include "tim.h"
 #include "gpio.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -89,6 +90,20 @@ static void stm32_spi_set_8bit(void) {
     }
 }
 
+static void stm_set_PWM_LED(uint8_t percent)//100% = 100
+{
+    static bool is_started = false;
+
+    if(!is_started)
+    {
+        HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
+        is_started = true;
+    }
+    percent = (percent > 100) ? 100 : percent;
+    __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1, 10 * percent);
+
+}
+
 void tft_port_init(void) {
     if (spi1_tx_done_sem == NULL) {
         spi1_tx_done_sem = xSemaphoreCreateBinary();
@@ -101,6 +116,7 @@ void tft_port_init(void) {
         .spi_tx_8   = stm32_spi_tx_8,
         .spi_tx_16   = stm32_spi_tx_16,
         .spi_tx_lock_addr   = stm32_spi_tx_lock_addr,
+        .LED_set   = stm_set_PWM_LED,
         .delay_ms = stm32_delay_ms
     };
 }

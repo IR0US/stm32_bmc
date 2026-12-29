@@ -102,7 +102,8 @@ void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t hei
     tft_fill_widow_color(dev, 0x0000, dev->height*dev->width);
 
     tft_send_comand(dev, ILI9341_DISPON);
-
+    
+    dev->hal.LED_set(50);
 }
 
 void tft_set_window(tft_dev_t *dev, uint16_t x0, uint16_t y0, uint16_t w, uint16_t h)

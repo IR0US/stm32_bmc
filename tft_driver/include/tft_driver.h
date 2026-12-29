@@ -10,6 +10,7 @@ typedef struct {
     void (*spi_tx_8)(const uint8_t *data, uint32_t len);
     void (*spi_tx_16)(const uint16_t *data, uint32_t len);
     void (*spi_tx_lock_addr)(const uint16_t *data, uint32_t len);
+    void (*LED_set)(uint8_t percent);
     void (*delay_ms)(uint32_t ms);
 } tft_hal_t;
 
