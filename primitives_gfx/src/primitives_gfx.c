@@ -4,7 +4,7 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, make_point po
 {
     // Handle single point
     if (x1 == x2 && y1 == y2) {
-        point(x1, y1, x2, y2);
+        point(x1, y1);
         return;
     }
 
@@ -21,7 +21,7 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, make_point po
 
         // main Bresenham algorithm
         for (int i = 0; i <= width; i++) {
-            point(x1, y1, x2, y2);
+            point(current_X, current_Y);
             current_X += step_X;
             if (Err >= 0) {
                 current_Y += step_Y;
@@ -37,7 +37,7 @@ void draw_line(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, make_point po
         
         // main Bresenham algorithm
         for (int i = 0; i <= height; i++) {
-            point(x1, y1, x2, y2);
+            point(current_X, current_Y);
             current_Y += step_Y;
             if (Err >= 0) {
                 current_X += step_X;
@@ -94,7 +94,7 @@ void draw_bezier(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2, uint16_t x3
 
         if (x != last_x || y != last_y) {
             
-            point(last_x, last_y, x, y);
+            point(x, y);
 
             last_x = x;
             last_y = y;
