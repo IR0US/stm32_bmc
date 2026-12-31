@@ -22,6 +22,7 @@
 #include "task.h"
 #include "main.h"
 #include "cmsis_os.h"
+#include "tft_port.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -119,7 +120,7 @@ void StartDefaultTask(void *argument)
   MX_USB_DEVICE_Init();
   
   /* USER CODE BEGIN StartDefaultTask */
-
+  tft_port_init();  
   /* Infinite loop */
   for(;;)
   {

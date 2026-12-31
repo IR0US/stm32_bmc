@@ -20,10 +20,19 @@ typedef struct {
     uint16_t height;
 } tft_dev_t;
 
+typedef enum {
+    vertical = 0,
+    horizontal = 1,
+    vertical_mirror = 2,
+    horizontal_mirror = 3
+} orientation_t;
+
+typedef void (*orientation_func)(void);
+
 void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t height);
 void tft_send_comand(tft_dev_t *dev, uint8_t cmd);
 void tft_send_data(tft_dev_t *dev, const uint8_t *data, uint32_t len);
 void tft_set_window(tft_dev_t *dev, uint16_t x0, uint16_t y0, uint16_t w, uint16_t h);
-void tft_fill_widow_buf(tft_dev_t *dev, uint16_t *buf, uint32_t len);
-void tft_fill_widow_color(tft_dev_t *dev, uint16_t color, uint32_t len);
+void send_pixels(tft_dev_t *dev, uint16_t *buf, uint32_t len);
+void send_one_pixel(tft_dev_t *dev, uint16_t *color, uint32_t len);
 #endif
