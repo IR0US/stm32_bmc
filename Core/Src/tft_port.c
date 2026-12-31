@@ -1,5 +1,6 @@
 #include "tft_port.h"
 #include "spi.h"
+#include "tim.h"
 #include "gpio.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -12,11 +13,11 @@ static void stm32_dc_set(bool level) {
 }
 
 static void stm32_cs_set(bool level) {
-    HAL_GPIO_WritePin(DC_GPIO_Port, CS_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(CS_GPIO_Port, CS_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 static void stm32_rst_set(bool level) {
-    HAL_GPIO_WritePin(DC_GPIO_Port, RST_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(RST_GPIO_Port, RST_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 static void stm32_spi_tx(const uint8_t *data, uint32_t len) {
@@ -40,6 +41,28 @@ static void stm32_spi_tx(const uint8_t *data, uint32_t len) {
             data += (uint32_t)chunk * elem_size;
         }
         len -= chunk;
+    }
+}
+
+static void stm32_spi_set_16bit(void) {
+    spi_set_16bit(&hspi1);
+    
+    if (hspi1.hdmatx != NULL) {
+        __HAL_DMA_DISABLE(hspi1.hdmatx);
+        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
+                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
+                   DMA_MDATAALIGN_HALFWORD | DMA_PDATAALIGN_HALFWORD);
+    }
+}
+
+static void stm32_spi_set_8bit(void) {
+    spi_set_8bit(&hspi1);
+    
+    if (hspi1.hdmatx != NULL) {
+        __HAL_DMA_DISABLE(hspi1.hdmatx);
+        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
+                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
+                   DMA_MDATAALIGN_BYTE | DMA_PDATAALIGN_BYTE);
     }
 }
 
@@ -67,26 +90,18 @@ static void stm32_delay_ms(uint32_t ms) {
     vTaskDelay(pdMS_TO_TICKS(ms));
 }
 
-static void stm32_spi_set_16bit(void) {
-    spi_set_16bit(&hspi1);
-    
-    if (hspi1.hdmatx != NULL) {
-        __HAL_DMA_DISABLE(hspi1.hdmatx);
-        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
-                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
-                   DMA_MDATAALIGN_HALFWORD | DMA_PDATAALIGN_HALFWORD);
-    }
-}
+static void stm_set_PWM_LED(uint8_t percent)//100% = 100
+{
+    static bool is_started = false;
 
-static void stm32_spi_set_8bit(void) {
-    spi_set_8bit(&hspi1);
-    
-    if (hspi1.hdmatx != NULL) {
-        __HAL_DMA_DISABLE(hspi1.hdmatx);
-        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
-                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
-                   DMA_MDATAALIGN_BYTE | DMA_PDATAALIGN_BYTE);
+    if(!is_started)
+    {
+        HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
+        is_started = true;
     }
+    percent = (percent > 100) ? 100 : percent;
+    __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_1, 10 * percent);
+
 }
 
 void tft_port_init(void) {
@@ -101,8 +116,12 @@ void tft_port_init(void) {
         .spi_tx_8   = stm32_spi_tx_8,
         .spi_tx_16   = stm32_spi_tx_16,
         .spi_tx_lock_addr   = stm32_spi_tx_lock_addr,
+        .LED_set   = stm_set_PWM_LED,
         .delay_ms = stm32_delay_ms
     };
+    stm_set_PWM_LED(0);
+    tft_init(&my_tft, &hal, 320, 240);
+    stm_set_PWM_LED(100);
 }
 
 void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi) {

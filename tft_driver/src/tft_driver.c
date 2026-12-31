@@ -8,31 +8,68 @@
 } while (0)
 
 #define U16_BE(val) (uint8_t)((val) >> 8), (uint8_t)((val) & 0xFF)
+static uint16_t black  = 0x0000;
+static uint16_t white  = 0xFFFF;
 
-void tft_send_comand(tft_dev_t *dev, uint8_t cmd)
-{
-    dev->hal.dc_set(false);
-    dev->hal.cs_set(false);
-    dev->hal.spi_tx_8(&cmd, 1);
-    dev->hal.cs_set(true);
+static uint8_t orientation = 0x28;
+
+static void swap_wh(tft_dev_t *dev){
+    uint16_t w = dev->width;
+    dev->width = dev->height;
+    dev->height = w;
 }
 
-void tft_send_data(tft_dev_t *dev, const uint8_t *data, uint32_t len)
+static void set_vertical(tft_dev_t *dev)
 {
-    if (len == 0) return;
+    if (READ_BIT(orientation, MV)) swap_wh(dev);
+    CLEAR_BIT(orientation, MV);
+    SET_BIT(orientation, MX);
+    CLEAR_BIT(orientation, MY);
 
-    dev->hal.dc_set(true);
-    dev->hal.cs_set(false);
-    dev->hal.spi_tx_8(data, len);
-    dev->hal.cs_set(true);
 }
 
-void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t height)
+static void set_horizontal(tft_dev_t *dev)
 {
+    if (!READ_BIT(orientation, MV)) swap_wh(dev);
+    SET_BIT(orientation, MV);
+    CLEAR_BIT(orientation, MX);
+    CLEAR_BIT(orientation, MY);
+}
+
+static void set_vertical_mirror(tft_dev_t *dev)
+{
+    if (READ_BIT(orientation, MV)) swap_wh(dev);
+    CLEAR_BIT(orientation, MV);
+    CLEAR_BIT(orientation, MX);
+    SET_BIT(orientation, MY);
+}
+
+static void set_horizontal_mirror(tft_dev_t *dev)
+{
+    if (!READ_BIT(orientation, MV)) swap_wh(dev);
+    SET_BIT(orientation, MV);
+    SET_BIT(orientation, MX);
+    SET_BIT(orientation, MY);
+}
+
+const static orientation_func orientation_func_arr [] = {
+    set_vertical,
+    set_horizontal,
+    set_vertical_mirror,
+    set_horizontal_mirror
+};
+
+void set_orientation(orientation_t orient, tft_dev_t *dev)
+{
+    orientation_func_arr[orient](dev);
+    tft_send_comand(dev, ILI9341_MADCTL);
+    TFT_WRITE_DATA(dev, orientation); 
+}
+
+void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t height){
     dev->hal = *hal;
     dev->width = width;
     dev->height = height;
-    
     tft_send_comand(dev, ILI9341_SWRESET);
     dev->hal.delay_ms(150);
     
@@ -69,7 +106,7 @@ void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t hei
 
     // orientation
     tft_send_comand(dev, ILI9341_MADCTL);
-    TFT_WRITE_DATA(dev, 0x20); 
+    TFT_WRITE_DATA(dev, orientation); 
 
     // color format 16 bit
     tft_send_comand(dev, ILI9341_PIXFMT);
@@ -99,14 +136,26 @@ void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t hei
     tft_send_comand(dev, ILI9341_SLPOUT);
     dev->hal.delay_ms(150);
 
-    tft_fill_widow_color(dev, 0x0000, dev->height*dev->width);
-
     tft_send_comand(dev, ILI9341_DISPON);
-
 }
 
-void tft_set_window(tft_dev_t *dev, uint16_t x0, uint16_t y0, uint16_t w, uint16_t h)
-{
+void tft_send_comand(tft_dev_t *dev, uint8_t cmd){
+    dev->hal.dc_set(false);
+    dev->hal.cs_set(false);
+    dev->hal.spi_tx_8(&cmd, 1);
+    dev->hal.cs_set(true);
+}
+
+void tft_send_data(tft_dev_t *dev, const uint8_t *data, uint32_t len){
+    if (len == 0) return;
+
+    dev->hal.dc_set(true);
+    dev->hal.cs_set(false);
+    dev->hal.spi_tx_8(data, len);
+    dev->hal.cs_set(true);
+}
+
+void tft_set_window(tft_dev_t *dev, uint16_t x0, uint16_t y0, uint16_t w, uint16_t h){
     tft_send_comand(dev, ILI9341_CASET);
     TFT_WRITE_DATA(dev, U16_BE(x0), U16_BE((x0+w)));
 
@@ -114,14 +163,18 @@ void tft_set_window(tft_dev_t *dev, uint16_t x0, uint16_t y0, uint16_t w, uint16
     TFT_WRITE_DATA(dev, U16_BE(y0), U16_BE((y0+h)));
 }
 
-void tft_fill_widow_buf(tft_dev_t *dev, uint16_t *buf, uint32_t len)
-{
+void send_pixels(tft_dev_t *dev, uint16_t *buf, uint32_t len){
     tft_send_comand(dev, ILI9341_RAMWR);
+    dev->hal.cs_set(false);
+    dev->hal.dc_set(true);
     dev->hal.spi_tx_16(buf, len);
+    dev->hal.cs_set(true);
 }
 
-void tft_fill_widow_color(tft_dev_t *dev, uint16_t color, uint32_t len)
-{
+void send_one_pixel(tft_dev_t *dev, uint16_t *color, uint32_t len){
     tft_send_comand(dev, ILI9341_RAMWR);
-    dev->hal.spi_tx_lock_addr(&color, len);
+    dev->hal.cs_set(false);
+    dev->hal.dc_set(true);
+    dev->hal.spi_tx_lock_addr(color, len);
+    dev->hal.cs_set(true);
 }

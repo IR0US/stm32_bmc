@@ -78,4 +78,8 @@
 #define ILI9341_3GAMMA_EN       0xF2
 #define ILI9341_INTERFACE       0xF6
 #define ILI9341_PRC             0xF7
+
+#define MY (1 << 7)
+#define MX (1 << 6)
+#define MV (1 << 5)
 #endif

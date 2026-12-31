@@ -49,7 +49,6 @@ void MX_SPI2_Init(void);
 /* USER CODE BEGIN Prototypes */
 void spi_set_16bit(SPI_HandleTypeDef *hspi);
 void spi_set_8bit(SPI_HandleTypeDef *hspi);
-static inline spi_data_size_t check_data_size(const SPI_HandleTypeDef *hspi);
 
 /* USER CODE END Prototypes */
 
