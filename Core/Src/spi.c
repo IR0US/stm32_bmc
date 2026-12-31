@@ -21,6 +21,11 @@
 #include "spi.h"
 
 /* USER CODE BEGIN 0 */
+static inline spi_data_size_t check_data_size(const SPI_HandleTypeDef *hspi)
+{
+    return (hspi->Init.DataSize == SPI_DATASIZE_8BIT) ? SPI_SIZE_8BIT : SPI_SIZE_16BIT;
+}
+
 void spi_set_16bit(SPI_HandleTypeDef *hspi)
 {
     if (check_data_size(hspi) == SPI_SIZE_16BIT) return;
@@ -49,11 +54,6 @@ void spi_set_8bit(SPI_HandleTypeDef *hspi)
     MODIFY_REG(hspi->Instance->CR1, SPI_CR1_DFF, SPI_DATASIZE_8BIT);
     
     __HAL_SPI_ENABLE(hspi);
-}
-
-static inline spi_data_size_t check_data_size(const SPI_HandleTypeDef *hspi)
-{
-    return (hspi->Init.DataSize == SPI_DATASIZE_8BIT) ? SPI_SIZE_8BIT : SPI_SIZE_16BIT;
 }
 /* USER CODE END 0 */
 
