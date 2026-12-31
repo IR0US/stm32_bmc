@@ -27,7 +27,7 @@ typedef enum {
     horizontal_mirror = 3
 } orientation_t;
 
-typedef void (*orientation_func)(void);
+typedef void (*orientation_func)(tft_dev_t *dev);
 
 void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t height);
 void tft_send_comand(tft_dev_t *dev, uint8_t cmd);

@@ -13,29 +13,40 @@ static uint16_t white  = 0xFFFF;
 
 static uint8_t orientation = 0x28;
 
-static void set_vertical(void)
+static void swap_wh(tft_dev_t *dev){
+    uint16_t w = dev->width;
+    dev->width = dev->height;
+    dev->height = w;
+}
+
+static void set_vertical(tft_dev_t *dev)
 {
+    if (READ_BIT(orientation, MV)) swap_wh(dev);
     CLEAR_BIT(orientation, MV);
     SET_BIT(orientation, MX);
     CLEAR_BIT(orientation, MY);
+
 }
 
-static void set_horizontal(void)
+static void set_horizontal(tft_dev_t *dev)
 {
+    if (!READ_BIT(orientation, MV)) swap_wh(dev);
     SET_BIT(orientation, MV);
     CLEAR_BIT(orientation, MX);
     CLEAR_BIT(orientation, MY);
 }
 
-static void set_vertical_mirror(void)
+static void set_vertical_mirror(tft_dev_t *dev)
 {
+    if (READ_BIT(orientation, MV)) swap_wh(dev);
     CLEAR_BIT(orientation, MV);
     CLEAR_BIT(orientation, MX);
     SET_BIT(orientation, MY);
 }
 
-static void set_horizontal_mirror(void)
+static void set_horizontal_mirror(tft_dev_t *dev)
 {
+    if (!READ_BIT(orientation, MV)) swap_wh(dev);
     SET_BIT(orientation, MV);
     SET_BIT(orientation, MX);
     SET_BIT(orientation, MY);
@@ -48,9 +59,11 @@ const static orientation_func orientation_func_arr [] = {
     set_horizontal_mirror
 };
 
-void set_orientation(orientation_t orient)
+void set_orientation(orientation_t orient, tft_dev_t *dev)
 {
-    orientation_func_arr[orient]();
+    orientation_func_arr[orient](dev);
+    tft_send_comand(dev, ILI9341_MADCTL);
+    TFT_WRITE_DATA(dev, orientation); 
 }
 
 void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t height){
