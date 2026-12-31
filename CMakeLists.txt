@@ -34,7 +34,8 @@ enable_language(C ASM)
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME}
     Core/Inc/tft_port.h
-    tft_driver/include/tft_comand.h)
+    tft_driver/include/tft_comand.h
+    primitives_gfx/include/primitives_gfx.h)
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
@@ -72,3 +73,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
 add_subdirectory(tft_driver)
 target_link_libraries(${CMAKE_PROJECT_NAME} tft_driver)
+
+add_subdirectory(primitives_gfx)
+target_link_libraries(${CMAKE_PROJECT_NAME} primitives_gfx)
