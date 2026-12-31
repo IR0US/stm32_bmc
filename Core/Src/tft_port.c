@@ -13,11 +13,11 @@ static void stm32_dc_set(bool level) {
 }
 
 static void stm32_cs_set(bool level) {
-    HAL_GPIO_WritePin(DC_GPIO_Port, CS_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(CS_GPIO_Port, CS_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 static void stm32_rst_set(bool level) {
-    HAL_GPIO_WritePin(DC_GPIO_Port, RST_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(RST_GPIO_Port, RST_Pin, level ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 static void stm32_spi_tx(const uint8_t *data, uint32_t len) {
@@ -44,6 +44,28 @@ static void stm32_spi_tx(const uint8_t *data, uint32_t len) {
     }
 }
 
+static void stm32_spi_set_16bit(void) {
+    spi_set_16bit(&hspi1);
+    
+    if (hspi1.hdmatx != NULL) {
+        __HAL_DMA_DISABLE(hspi1.hdmatx);
+        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
+                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
+                   DMA_MDATAALIGN_HALFWORD | DMA_PDATAALIGN_HALFWORD);
+    }
+}
+
+static void stm32_spi_set_8bit(void) {
+    spi_set_8bit(&hspi1);
+    
+    if (hspi1.hdmatx != NULL) {
+        __HAL_DMA_DISABLE(hspi1.hdmatx);
+        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
+                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
+                   DMA_MDATAALIGN_BYTE | DMA_PDATAALIGN_BYTE);
+    }
+}
+
 static void stm32_spi_tx_8(const uint8_t *data, uint32_t len) {
   stm32_spi_set_8bit();
   stm32_spi_tx((const uint8_t *)data, len);
@@ -66,28 +88,6 @@ static void stm32_spi_tx_lock_addr(const uint16_t *data, uint32_t len) {
 
 static void stm32_delay_ms(uint32_t ms) {
     vTaskDelay(pdMS_TO_TICKS(ms));
-}
-
-static void stm32_spi_set_16bit(void) {
-    spi_set_16bit(&hspi1);
-    
-    if (hspi1.hdmatx != NULL) {
-        __HAL_DMA_DISABLE(hspi1.hdmatx);
-        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
-                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
-                   DMA_MDATAALIGN_HALFWORD | DMA_PDATAALIGN_HALFWORD);
-    }
-}
-
-static void stm32_spi_set_8bit(void) {
-    spi_set_8bit(&hspi1);
-    
-    if (hspi1.hdmatx != NULL) {
-        __HAL_DMA_DISABLE(hspi1.hdmatx);
-        MODIFY_REG(hspi1.hdmatx->Instance->CR, 
-                   DMA_SxCR_MSIZE | DMA_SxCR_PSIZE, 
-                   DMA_MDATAALIGN_BYTE | DMA_PDATAALIGN_BYTE);
-    }
 }
 
 static void stm_set_PWM_LED(uint8_t percent)//100% = 100
@@ -119,6 +119,9 @@ void tft_port_init(void) {
         .LED_set   = stm_set_PWM_LED,
         .delay_ms = stm32_delay_ms
     };
+    stm_set_PWM_LED(0);
+    tft_init(&my_tft, &hal, 320, 240);
+    stm_set_PWM_LED(100);
 }
 
 void HAL_SPI_TxCpltCallback(SPI_HandleTypeDef *hspi) {
