@@ -2,16 +2,35 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Upload with USB",
+            "label": "Build Debug",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build",
+                "${workspaceFolder}/build/Debug"
+            ],
+            "group": "build",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Build and Upload with USB",
             "type": "shell",
             "command": "STM32_Programmer_CLI.exe",
             "args": [
-                "-c", "port=USB1",
-                "-w", "${workspaceFolder}/build/Debug/${workspaceFolderBasename}.elf",
+                "-c",
+                "port=USB1",
+                "-w",
+                "${workspaceFolder}/build/Debug/${workspaceFolderBasename}.elf",
                 "-v",
                 "-s"
             ],
-            "group": "build",
+            "dependsOn": [
+                "Build Debug"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
             "problemMatcher": []
         }
     ]
