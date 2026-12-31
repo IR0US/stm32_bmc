@@ -50,7 +50,7 @@ const static orientation_func orientation_func_arr [] = {
 
 void set_orientation(orientation_t orient)
 {
-    orientation_func_arr[orient];
+    orientation_func_arr[orient]();
 }
 
 void tft_init(tft_dev_t *dev, const tft_hal_t *hal, uint16_t width, uint16_t height){
